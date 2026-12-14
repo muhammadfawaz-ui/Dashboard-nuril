@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alat Penyiraman Tanaman Otomatis — Dashboard IoT ESP32</title>
+  <meta name="description" content="Dashboard pemantauan kelembapan tanah dan status pompa air otomatis berbasis ESP32.">
+  <link rel="icon" type="image/svg+xml" href="assets/images/plant-normal.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar (Hanya 2 Menu: Dashboard & Settings) -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#dashboard" class="brand" id="brandLink" aria-label="Beranda Dashboard">
+          <div class="brand-text">
+            <span class="brand-title">Alat Penyiraman Tanaman Otomatis</span>
+            <span class="brand-sub">ESP32 Soil Moisture &amp; Pump Monitor</span>
+          </div>
+        </a>
+
+        <nav class="primary-nav" aria-label="Navigasi Utama">
+          <button type="button" class="nav-btn is-active" data-nav="dashboard" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="9" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="5" rx="1.5"></rect>
+              <rect x="14" y="12" width="7" height="9" rx="1.5"></rect>
+              <rect x="3" y="16" width="7" height="5" rx="1.5"></rect>
+            </svg>
+            <span>Dashboard</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- =================================================================
+           HALAMAN A: DASHBOARD
+           ================================================================= -->
+      <section id="view-dashboard" class="view-panel is-active" aria-labelledby="dashboardTitle">
+        <!-- 1. Header Dashboard -->
+        <div class="dashboard-header">
+         
+          <div class="header-meta">
+             <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <img src="assets/images/Foto Nuril.jpeg" alt="Foto Nuril"  aria-hidden="true" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; margin-right: 0.5rem;">
+            <h5>Nuril Nur Iman 2510227</h5>
+          </div>
+            <div class="status-chip status-chip--device" id="connectionChip">
+              <span class="pulse-dot" id="connectionDot" aria-hidden="true"></span>
+              <span id="connectionStatusText">Menghubungkan Supabase...</span>
+            </div>
+            <div class="status-chip">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2476D2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span class="meta-label">Pembaruan:</span>
+              <span class="mono" id="lastUpdateTime">--:--:--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Hero Section (Ilustrasi Tanaman Dinamis) -->
+        <section class="hero-section" aria-label="Status Visual Tanaman">
+          <div class="hero-copy">
+            <div class="hero-badges">
+              <span class="hero-badge hero-badge--pump is-off" id="heroPumpBadge">
+                <span id="heroPumpBadgeText">Pompa: --</span>
+              </span>
+            </div>
+
+            <h2 class="hero-headline" id="heroHeadline">
+              Menghubungkan ke Database Supabase...
+            </h2>
+            <p class="hero-subcopy" id="heroSubcopy">
+              Mengambil data pembacaan sensor kelembapan tanah dan status pompa terbaru dari tabel <code class="mono">penyiraman</code>.
+            </p>
+
+            <!-- Info Koneksi Live Supabase -->
+            <div class="live-controls" id="liveControlsGroup">
+              <span class="sim-label">Endpoint:</span>
+              <code class="live-endpoint-pill mono" id="heroEndpointDisplay">https://plnkcrijuyjzsouacurf.supabase.co/rest/v1/penyiraman</code>
+              <button type="button" class="sim-btn" id="manualRefreshBtn">Sinkronkan</button>
+              <button type="button" class="sim-btn is-active" id="openSettingsShortcutBtn" hidden>Atur API Key di Settings</button>
+            </div>
+
+            <div class="hero-specs">
+              <div class="hero-spec-item">
+                <span class="hero-spec-label">Ambang Batas</span>
+                <span class="hero-spec-value mono">ADC &gt; 2500 = NYALA</span>
+              </div>
+              <div class="hero-spec-item">
+                <span class="hero-spec-label">Siklus Pembacaan</span>
+                <span class="hero-spec-value">Baca 1 dtk &bull; Kirim 5 dtk</span>
+              </div>
+              <div class="hero-spec-item">
+                <span class="hero-spec-label">Parameter Aktif</span>
+                <span class="hero-spec-value mono">nilai_kelembaban, status_pompa</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-visual">
+            <div class="plant-stage" id="plantStage">
+              <!-- Dynamic Inline SVG Plant Illustration -->
+              <svg class="plant-svg" viewBox="0 0 320 240" fill="none" role="img" aria-label="Ilustrasi tanaman yang dipantau oleh sistem penyiraman otomatis">
+                <defs>
+                  <linearGradient id="stagePotGrad" x1="112" y1="165" x2="208" y2="218" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#35D6E8"/>
+                    <stop offset="45%" stop-color="#2476D2"/>
+                    <stop offset="100%" stop-color="#123E9C"/>
+                  </linearGradient>
+                  <linearGradient id="stageRimGrad" x1="104" y1="158" x2="216" y2="170" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#55B8ED"/>
+                    <stop offset="100%" stop-color="#2476D2"/>
+                  </linearGradient>
+                  <linearGradient id="stageLeafA" x1="120" y1="75" x2="165" y2="145" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#4ADE80"/>
+                    <stop offset="100%" stop-color="#16A34A"/>
+                  </linearGradient>
+                  <linearGradient id="stageLeafB" x1="160" y1="55" x2="205" y2="135" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#86EFAC"/>
+                    <stop offset="100%" stop-color="#22C55E"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Floor shadow -->
+                <ellipse cx="160" cy="218" rx="68" ry="8" fill="#061B3A" fill-opacity="0.45"/>
+
+                <!-- Sprinkler Pipe & Relay Nozzle -->
+                <path d="M64 198V62C64 49 74 40 87 40H122" stroke="#94A3B8" stroke-width="6" stroke-linecap="round"/>
+                <path d="M64 198V62C64 49 74 40 87 40H122" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
+                <rect x="118" y="32" width="22" height="16" rx="5" fill="#1E293B" stroke="#55B8ED" stroke-width="1.5"/>
+                <circle class="nozzle-led" cx="129" cy="40" r="3"/>
+                <path d="M140 36L149 41L149 47L140 44Z" fill="#35D6E8"/>
+
+                <!-- Watering Spray & Droplets (Active when NYALA) -->
+                <g class="watering-effects">
+                  <path d="M149 44C158 55 162 72 162 94" stroke="#35D6E8" stroke-width="2" stroke-dasharray="4 4" stroke-opacity="0.7"/>
+                  <path d="M149 45C167 54 176 74 178 98" stroke="#55B8ED" stroke-width="1.6" stroke-dasharray="3 5" stroke-opacity="0.65"/>
+
+                  <path class="water-drop d1" d="M153 56C153 56 149 62 149 65C149 67.2 150.8 69 153 69C155.2 69 157 67.2 157 65C157 62 153 56 153 56Z" fill="#35D6E8"/>
+                  <path class="water-drop d2" d="M167 62C167 62 163 68 163 71C163 73.2 164.8 75 167 75C169.2 75 171 73.2 171 71C171 68 167 62 167 62Z" fill="#55B8ED"/>
+                  <path class="water-drop d3" d="M145 78C145 78 142 83 142 85.5C142 87.2 143.3 88.5 145 88.5C146.7 88.5 148 87.2 148 85.5C148 83 145 78 145 78Z" fill="#35D6E8"/>
+                  <path class="water-drop d4" d="M175 84C175 84 171.5 89.5 171.5 92C171.5 93.9 173.1 95.5 175 95.5C176.9 95.5 178.5 93.9 178.5 92C178.5 89.5 175 84 175 84Z" fill="#55B8ED"/>
+                  <path class="water-drop d5" d="M159 94C159 94 156 99 156 101.5C156 103.2 157.3 104.5 159 104.5C160.7 104.5 162 103.2 162 101.5C162 99 159 94 159 94Z" fill="#35D6E8"/>
+
+                  <ellipse class="water-ripple r1" cx="160" cy="159" rx="22" ry="3.2" stroke="#35D6E8" stroke-width="1.5"/>
+                  <ellipse class="water-ripple r2" cx="160" cy="159" rx="32" ry="4" stroke="#55B8ED" stroke-width="1.2"/>
+                </g>
+
+                <!-- Plant Foliage -->
+                <g class="plant-foliage">
+                  <!-- Main Stem -->
+                  <path d="M160 162C160 142 160 116 160 94" stroke="#22C55E" stroke-width="5" stroke-linecap="round"/>
+
+                  <!-- Left Leaf -->
+                  <path d="M159 136C132 132 113 114 111 91C134 92 152 106 159 128Z" fill="url(#stageLeafA)"/>
+                  <path d="M156 130C141 120 129 109 120 98" stroke="#DCFCE7" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.6"/>
+
+                  <!-- Right Leaf -->
+                  <path d="M161 124C188 120 207 102 209 79C186 80 168 94 161 116Z" fill="url(#stageLeafB)"/>
+                  <path d="M164 118C179 108 191 97 200 86" stroke="#DCFCE7" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.6"/>
+
+                  <!-- Upper Left Small Leaf -->
+                  <path d="M159 106C143 99 134 85 135 69C149 73 157 86 159 101Z" fill="url(#stageLeafB)"/>
+
+                  <!-- Center Crown Leaf -->
+                  <path d="M160 99C146 80 149 58 160 45C171 58 174 80 160 99Z" fill="url(#stageLeafA)"/>
+                  <path d="M160 94V56" stroke="#DCFCE7" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.55"/>
+                </g>
+
+                <!-- Soil & Moisture Probe -->
+                <ellipse cx="160" cy="160" rx="45" ry="6" fill="#0F172A"/>
+                <!-- Soil Moisture Sensor Fork inserted into soil -->
+                <rect x="184" y="136" width="8" height="24" rx="2" fill="#061B3A" stroke="#55B8ED" stroke-width="1.4"/>
+                <line x1="186" y1="160" x2="186" y2="167" stroke="#35D6E8" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="190" y1="160" x2="190" y2="167" stroke="#35D6E8" stroke-width="1.8" stroke-linecap="round"/>
+
+                <!-- Smart Pot -->
+                <path d="M115 169H205L195 213C194 216.5 191 219 187 219H133C129 219 126 216.5 125 213L115 169Z" fill="url(#stagePotGrad)"/>
+                <rect x="107" y="158" width="106" height="14" rx="7" fill="url(#stageRimGrad)"/>
+                <!-- Tech accent stripe on pot -->
+                <path d="M135 193H185" stroke="#E0F7FF" stroke-width="2" stroke-linecap="round" stroke-opacity="0.45"/>
+              </svg>
+
+              <div class="plant-stage-caption">
+                <span id="plantCaptionState">Tanaman Kondisi Normal</span>
+                <span class="mono" id="plantCaptionAdc">ADC: --</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3 & 6. Summary Cards + Threshold Scale -->
+        <section class="metrics-grid" aria-label="Ringkasan Pembacaan Sensor dan Ambang Batas">
+          <!-- Card 1: Nilai Sensor -->
+          <article class="card metric-card metric-card--adc">
+            <span class="metric-label">Nilai Sensor</span>
+            <div class="metric-value-row">
+              <span class="metric-value mono" id="adcValueDisplay">1840</span>
+              <span class="metric-unit">ADC</span>
+            </div>
+            <p class="metric-sub" id="adcDeltaText">Ambang batas: 2500</p>
+            <div class="metric-watermark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+              </svg>
+            </div>
+          </article>
+
+          <!-- Card 2: Status Tanah -->
+          <article class="card metric-card metric-card--soil is-wet" id="soilStatusCard">
+            <span class="metric-label">Status Tanah</span>
+            <div class="metric-value-row">
+              <span class="metric-value" id="soilStatusText">Tanah Basah</span>
+            </div>
+            <p class="metric-sub" id="soilStatusPill">Relatif Basah (&le; 2500)</p>
+            <div class="metric-watermark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+            </div>
+          </article>
+
+          <!-- Card 3: Status Pompa -->
+          <article class="card metric-card metric-card--pump is-off" id="pumpStatusCard">
+            <span class="metric-label">Status Pompa</span>
+            <div class="metric-value-row">
+              <span class="metric-value mono" id="pumpStatusText">MATI</span>
+            </div>
+            <p class="metric-sub" id="pumpStatusPill">Relay Nonaktif</p>
+            <div class="metric-watermark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                <line x1="12" y1="2" x2="12" y2="12"></line>
+              </svg>
+            </div>
+          </article>
+
+          <!-- 6. Indikator Ambang Batas (0 - 4095) -->
+          <article class="card threshold-card" aria-label="Indikator Ambang Batas Sensor">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Indikator Ambang Batas Sensor (0–4095 ADC)</h2>
+                <p class="section-subtitle">
+                  Semakin rendah nilai ADC berarti tanah lebih basah; semakin tinggi nilai ADC berarti tanah lebih kering.
+                </p>
+              </div>
+              <div class="threshold-legend">
+                <span class="legend-item">
+                  <span class="legend-swatch swatch-wet" aria-hidden="true"></span>
+                  0–2500: Tanah Relatif Basah
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch swatch-dry" aria-hidden="true"></span>
+                  2501–4095: Kering &amp; Perlu Penyiraman
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch swatch-threshold" aria-hidden="true"></span>
+                  Batas Kering (2500)
+                </span>
+              </div>
+            </div>
+
+            <div class="scale-wrapper">
+              <div class="scale-pointer" id="scalePointer" style="left: 44.9%;">
+                <span class="scale-pointer-badge mono" id="scalePointerValue">1840</span>
+                <span class="scale-pointer-stem" aria-hidden="true"></span>
+              </div>
+
+              <div class="scale-threshold-line" aria-hidden="true"></div>
+              <div class="scale-marker-dot" id="scaleMarkerDot" style="left: 44.9%;" aria-hidden="true"></div>
+
+              <div class="scale-track" role="img" aria-label="Skala ADC 0 sampai 4095 dengan batas kering pada 2500">
+                <div class="scale-zone-wet"></div>
+                <div class="scale-zone-dry"></div>
+              </div>
+
+              <div class="scale-ticks mono">
+                <span class="scale-tick scale-tick--start">0 (Basah)</span>
+                <span class="scale-tick scale-tick--threshold">2500 (batasKering)</span>
+                <span class="scale-tick scale-tick--end">4095 (Kering)</span>
+              </div>
+            </div>
+
+            <div class="scale-zones-info">
+              <div class="zone-box is-active-wet" id="zoneWetBox">
+                <span class="zone-title">Zona Basah &mdash; Pompa MATI</span>
+                <span class="zone-range mono">0 &ndash; 2500 ADC</span>
+              </div>
+              <div class="zone-box" id="zoneDryBox">
+                <span class="zone-title">Zona Kering &mdash; Pompa NYALA</span>
+                <span class="zone-range mono">2501 &ndash; 4095 ADC</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- 4 & 5. Grafik Monitoring Sensor + Riwayat Aktivitas Pompa -->
+        <section class="analytics-grid" aria-label="Grafik Sensor dan Riwayat Pompa">
+          <!-- 4. Grafik Monitoring Sensor -->
+          <article class="card chart-card">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Grafik Monitoring Kelembapan Tanah</h2>
+                <p class="section-subtitle">
+                  Perubahan <code class="mono">nilai_kelembaban</code> terhadap waktu dengan batas kering pada ADC 2500.
+                </p>
+              </div>
+              <div class="range-filter" role="group" aria-label="Filter Rentang Waktu Grafik">
+                <button type="button" class="range-btn is-active" data-range="1h">1 Jam</button>
+                <button type="button" class="range-btn" data-range="6h">6 Jam</button>
+                <button type="button" class="range-btn" data-range="12h">12 Jam</button>
+                <button type="button" class="range-btn" data-range="24h">24 Jam</button>
+              </div>
+            </div>
+
+            <div class="chart-legend-bar">
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: #2476D2;" aria-hidden="true"></span>
+                Nilai ADC Sensor
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: #EF4444;" aria-hidden="true"></span>
+                Garis Batas Kering (2500)
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: rgba(239,68,68,0.18);" aria-hidden="true"></span>
+                Area &gt; 2500 (Kering)
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: rgba(53,214,232,0.22);" aria-hidden="true"></span>
+                Area &le; 2500 (Basah)
+              </span>
+            </div>
+
+            <div class="chart-stage" id="chartStage">
+              <canvas id="moistureChart" class="chart-canvas" aria-label="Grafik garis nilai ADC sensor kelembapan tanah"></canvas>
+              <div class="chart-tooltip" id="chartTooltip" role="status" aria-live="polite">
+                <div class="tooltip-time mono" id="tooltipTime">--:--</div>
+                <div class="tooltip-val mono" id="tooltipVal">ADC: --</div>
+                <div class="tooltip-pump" id="tooltipPump">Pompa: --</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 5. Riwayat Aktivitas Pompa -->
+          <article class="card history-card">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Riwayat Aktivitas Pompa</h2>
+                <p class="section-subtitle">Log perubahan <code class="mono">status_pompa</code> (NYALA / MATI).</p>
+              </div>
+              <div class="history-header-right">
+                <span class="count-badge mono" id="historyCountBadge">0 log</span>
+              </div>
+            </div>
+
+            <ul class="history-list" id="pumpHistoryList" aria-label="Daftar riwayat perubahan status pompa">
+              <!-- Diisi oleh js/dashboard.js -->
+            </ul>
+          </article>
+        </section>
+      </section>
+
+      <!-- =================================================================
+           HALAMAN B: SETTINGS
+           ================================================================= -->
+      <section id="view-settings" class="view-panel" aria-labelledby="settingsTitle">
+        <div class="settings-header">
+          <div class="header-info">
+            <h1 id="settingsTitle" class="dashboard-title">Pengaturan &amp; Koneksi Supabase</h1>
+            <p class="dashboard-desc">
+              Hubungkan dashboard langsung ke tabel <code class="mono">penyiraman</code> pada project Supabase Anda dan kelola kredensial secara lokal di <code class="mono">localStorage</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="settings-layout">
+          <!-- Form Konfigurasi Supabase -->
+          <article class="card settings-card">
+            <div class="settings-card-head">
+              <div class="settings-head-row">
+                <div>
+                  <h2 class="section-title">Supabase Configuration</h2>
+                  <p class="section-subtitle">
+                    Masukkan <strong>Project URL</strong> (atau URL REST <code class="mono">/rest/v1/penyiraman</code>) dan <strong>Publishable / Anon Key</strong> untuk mengaktifkan mode Live.
+                  </p>
+                </div>
+                <span class="conn-pill is-idle" id="settingsConnStatus">Belum Diuji</span>
+              </div>
+            </div>
+
+            <form id="supabaseSettingsForm" novalidate>
+              <div class="form-group">
+                <label for="supabaseUrlInput" class="form-label">
+                  <span>Supabase Project URL</span>
+                </label>
+                <div class="input-wrap">
+                  <input
+                    type="url"
+                    id="supabaseUrlInput"
+                    class="form-input mono"
+                    value="https://plnkcrijuyjzsouacurf.supabase.co"
+                    placeholder="https://plnkcrijuyjzsouacurf.supabase.co"
+                    autocomplete="off"
+                    spellcheck="false"
+                  >
+                </div>
+                <p class="form-hint">
+                  Endpoint REST aktif: <code class="mono" id="resolvedEndpointPreview">https://plnkcrijuyjzsouacurf.supabase.co/rest/v1/penyiraman</code>
+                </p>
+              </div>
+
+              <div class="form-group">
+                <label for="supabaseKeyInput" class="form-label">
+                  <span>Supabase Publishable Key / Anon Key</span>
+                </label>
+                <div class="input-wrap">
+                  <input
+                    type="password"
+                    id="supabaseKeyInput"
+                    class="form-input form-input--with-btn mono"
+                    placeholder="Tempel anon / publishable key (eyJ... atau sb_publishable_...)"
+                    autocomplete="off"
+                    spellcheck="false"
+                  >
+                  <button
+                    type="button"
+                    class="input-icon-btn"
+                    id="toggleKeyVisibilityBtn"
+                    aria-label="Tampilkan atau sembunyikan API Key"
+                    title="Tampilkan / Sembunyikan API Key"
+                  >
+                    <svg id="eyeIconShow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <svg id="eyeIconHide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                      <line x1="1" y1="1" x2="23" y2="23"></line>
+                    </svg>
+                  </button>
+                </div>
+                <p class="form-hint">
+                  Jangan mengisi URL pada kolom ini. Salin key dari <strong>Supabase Dashboard &rarr; Project Settings &rarr; API</strong>.
+                </p>
+              </div>
+
+              <div class="settings-actions">
+                <button type="submit" class="btn btn-primary" id="saveConfigBtn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                  </svg>
+                  <span>Simpan &amp; Uji Koneksi</span>
+                </button>
+
+                <button type="button" class="btn btn-secondary" id="testConnectionBtn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                  </svg>
+                  <span>Uji Koneksi</span>
+                </button>
+
+                <button type="button" class="btn btn-secondary" id="copyConfigBtn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span>Salin</span>
+                </button>
+
+                <button type="button" class="btn btn-danger-ghost" id="resetConfigBtn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="1 4 1 10 7 10"></polyline>
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                  </svg>
+                  <span>Reset</span>
+                </button>
+              </div>
+
+              <div class="feedback-banner" id="settingsFeedback" role="status" aria-live="polite"></div>
+
+              <div class="connect-cta-box" id="connectLiveBox" hidden>
+                <div>
+                  <strong>Koneksi Supabase Valid!</strong>
+                  <p class="section-subtitle">Anda dapat langsung beralih ke Dashboard Live untuk memantau data real-time dari tabel <code class="mono">penyiraman</code>.</p>
+                </div>
+                <button type="button" class="btn btn-primary" id="switchToLiveDashboardBtn">
+                  Buka Live Dashboard
+                </button>
+              </div>
+            </form>
+          </article>
+
+        
+        </div>
+      </section>
+    </main>
+
+
+  </div>
+
+  <script src="js/supabase-client.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

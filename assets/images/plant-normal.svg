@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" fill="none">
+  <defs>
+    <linearGradient id="potGrad" x1="110" y1="168" x2="210" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2476D2"/>
+      <stop offset="100%" stop-color="#123E9C"/>
+    </linearGradient>
+    <linearGradient id="leafMain" x1="160" y1="68" x2="160" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4ADE80"/>
+      <stop offset="100%" stop-color="#16A34A"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="160" cy="218" rx="68" ry="8" fill="#061B3A" fill-opacity="0.35"/>
+  <path d="M116 170H204L194 214C193 217 190 219 187 219H133C130 219 127 217 126 214L116 170Z" fill="url(#potGrad)"/>
+  <rect x="108" y="160" width="104" height="14" rx="7" fill="#55B8ED"/>
+  <ellipse cx="160" cy="160" rx="46" ry="5" fill="#1E293B"/>
+  <path d="M160 162V96" stroke="#22C55E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M160 132C136 128 118 110 116 90C138 92 154 106 160 126" fill="url(#leafMain)"/>
+  <path d="M160 122C184 118 202 100 204 80C182 82 166 96 160 116" fill="url(#leafMain)"/>
+  <path d="M160 100C146 82 148 64 160 52C172 64 174 82 160 100Z" fill="#4ADE80"/>
+</svg>
