@@ -74,13 +74,20 @@
 
     _defaultUrl() {
       return global.SupabaseClient
-        ? global.SupabaseClient.DEFAULT_PROJECT_URL
-        : 'https://plnkcrijuyjzsouacurf.supabase.co';
+        ? global.SupabaseClient.DEFAULT_REST_ENDPOINT
+        : 'https://plnkcrijuyjzsouacurf.supabase.co/rest/v1/penyiraman';
+    }
+
+    _defaultKey() {
+      return global.SupabaseClient ? global.SupabaseClient.DEFAULT_PUBLISHABLE_KEY : '';
     }
 
     _loadFromStorage() {
       if (this.urlInput && !this.urlInput.value) {
         this.urlInput.value = this._defaultUrl();
+      }
+      if (this.keyInput && !this.keyInput.value) {
+        this.keyInput.value = this._defaultKey();
       }
 
       try {
@@ -91,7 +98,7 @@
           if (typeof parsed.projectUrl === 'string' && parsed.projectUrl.trim() && this.urlInput) {
             this.urlInput.value = parsed.projectUrl;
           }
-          if (typeof parsed.publishableKey === 'string' && this.keyInput) {
+          if (typeof parsed.publishableKey === 'string' && parsed.publishableKey.trim() && this.keyInput) {
             this.keyInput.value = parsed.publishableKey;
           }
         }
@@ -239,7 +246,7 @@
     resetConfiguration() {
       if (this.urlInput) this.urlInput.value = this._defaultUrl();
       if (this.keyInput) {
-        this.keyInput.value = '';
+        this.keyInput.value = this._defaultKey();
         this.keyInput.type = 'password';
       }
       if (this.eyeShow && this.eyeHide) {

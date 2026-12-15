@@ -165,20 +165,21 @@
 
     _readSupabaseConfig() {
       const defaultUrl = global.SupabaseClient
-        ? global.SupabaseClient.DEFAULT_PROJECT_URL
-        : 'https://plnkcrijuyjzsouacurf.supabase.co';
+        ? global.SupabaseClient.DEFAULT_REST_ENDPOINT
+        : 'https://plnkcrijuyjzsouacurf.supabase.co/rest/v1/penyiraman';
+      const defaultKey = global.SupabaseClient ? global.SupabaseClient.DEFAULT_PUBLISHABLE_KEY : '';
       try {
         const raw = global.localStorage.getItem(STORAGE_KEY);
         if (!raw) {
-          return { projectUrl: defaultUrl, publishableKey: '' };
+          return { projectUrl: defaultUrl, publishableKey: defaultKey };
         }
         const parsed = JSON.parse(raw);
         return {
           projectUrl: (parsed && parsed.projectUrl) || defaultUrl,
-          publishableKey: (parsed && parsed.publishableKey) || ''
+          publishableKey: (parsed && parsed.publishableKey) || defaultKey
         };
       } catch (err) {
-        return { projectUrl: defaultUrl, publishableKey: '' };
+        return { projectUrl: defaultUrl, publishableKey: defaultKey };
       }
     }
 

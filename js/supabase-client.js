@@ -7,6 +7,8 @@
   'use strict';
 
   const DEFAULT_PROJECT_URL = 'https://plnkcrijuyjzsouacurf.supabase.co';
+  const DEFAULT_REST_ENDPOINT = `${DEFAULT_PROJECT_URL}/rest/v1/penyiraman`;
+  const DEFAULT_PUBLISHABLE_KEY = 'sb_publishable_CGxe3SDpJ0B0m5gEHIn0KA_KL6cXo8y';
   const TABLE_NAME = 'penyiraman';
   const THRESHOLD_ADC = 2500;
 
@@ -281,6 +283,8 @@
 
   global.SupabaseClient = {
     DEFAULT_PROJECT_URL,
+    DEFAULT_REST_ENDPOINT,
+    DEFAULT_PUBLISHABLE_KEY,
     TABLE_NAME,
     normalizeSupabaseUrls,
     validateCredentials,
